@@ -18,8 +18,11 @@ let pgliteInstance: PGlite | null = null;
 let pgPool: Pool | null = null;
 let initialized = false;
 
-const DATA_DIR = path.resolve(process.cwd(), 'data', 'pgdata');
-const UPLOADS_DIR = path.resolve(process.cwd(), 'data', 'uploads');
+const BASE_DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'shetkari-mitra')
+  : path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.join(BASE_DATA_DIR, 'pgdata');
+const UPLOADS_DIR = path.join(BASE_DATA_DIR, 'uploads');
 
 export function ensureDataDirs() {
   fs.mkdirSync(DATA_DIR, { recursive: true });

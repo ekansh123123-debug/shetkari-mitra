@@ -51,6 +51,29 @@ app.post('/api/upload/photo', upload.single('photo'), (req, res) => {
   return res.json({ url: `/uploads/${req.file.filename}` });
 });
 
+let readyPromise: Promise<void> | null = null;
+function ensureReady(): Promise<void> {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      await initDatabase();
+      await seedDatabase();
+    })().catch((err) => {
+      readyPromise = null;
+      throw err;
+    });
+  }
+  return readyPromise;
+}
+
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await ensureReady();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'shetkari-mitra-api', timestamp: new Date().toISOString() });
 });
@@ -62,9 +85,9 @@ app.use('/api', bookingRoutes);
 app.use('/api', communityRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Serve built frontend in production
+// Serve built frontend in non-serverless production
 const clientDist = path.resolve(process.cwd(), 'dist', 'client');
-if (process.env.NODE_ENV === 'production' && fs.existsSync(clientDist)) {
+if (process.env.NODE_ENV === 'production' && !process.env.VERCEL && fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get('/{*splat}', (_req, res) => {
     res.sendFile(path.join(clientDist, 'index.html'));
@@ -76,15 +99,17 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   res.status(err.statusCode || 500).json({ error: err.message || 'Internal server error' });
 });
 
-async function start() {
-  await initDatabase();
-  await seedDatabase();
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Shetkari Mitra API server running on http://127.0.0.1:${PORT}`);
-  });
+if (!process.env.VERCEL) {
+  ensureReady()
+    .then(() => {
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Shetkari Mitra API server running on http://127.0.0.1:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
 }
 
-start().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+export default app;
