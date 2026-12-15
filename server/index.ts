@@ -18,7 +18,10 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 4000;
 
-app.use(cors({ origin: true, credentials: true }));
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',').map((u) => u.trim().replace(/\/+$/, ''))
+  : null;
+app.use(cors({ origin: allowedOrigins || true, credentials: true }));
 app.use(express.json({ limit: '5mb' }));
 app.use(cookieParser());
 app.use(attachOptionalAuth);
