@@ -15,6 +15,7 @@ import communityRoutes from './routes/communityRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 4000;
 
 app.use(cors({ origin: true, credentials: true }));
@@ -87,7 +88,7 @@ app.use('/api/admin', adminRoutes);
 
 // Serve built frontend in non-serverless production
 const clientDist = path.resolve(process.cwd(), 'dist', 'client');
-if (process.env.NODE_ENV === 'production' && !process.env.VERCEL && fs.existsSync(clientDist)) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'development' && fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get('/{*splat}', (_req, res) => {
     res.sendFile(path.join(clientDist, 'index.html'));

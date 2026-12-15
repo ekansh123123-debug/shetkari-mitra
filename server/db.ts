@@ -37,7 +37,12 @@ export function getUploadsDir() {
 async function getEngine(): Promise<{ type: 'pg'; pool: Pool } | { type: 'pglite'; db: PGlite }> {
   if (process.env.DATABASE_URL) {
     if (!pgPool) {
-      pgPool = new Pool({ connectionString: process.env.DATABASE_URL });
+      const isLocal =
+        process.env.DATABASE_URL.includes('localhost') || process.env.DATABASE_URL.includes('127.0.0.1');
+      pgPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: isLocal ? false : { rejectUnauthorized: false },
+      });
     }
     return { type: 'pg', pool: pgPool };
   }
